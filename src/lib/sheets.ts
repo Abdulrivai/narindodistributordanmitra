@@ -40,12 +40,24 @@ export function sheetsSudahDiatur(): boolean {
   );
 }
 
+function bersihkanNilai(v: string | undefined) {
+  const s = v?.trim();
+  if (!s) return s;
+  const kutip = s.match(/^(["'])([\s\S]*)\1$/);
+  return (kutip ? kutip[2] : s).trim();
+}
+
 let klienCache: sheets_v4.Sheets | null = null;
 
 function klien() {
   const spreadsheetId = process.env.GOOGLE_SHEET_ID;
-  const email = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
-  const key = process.env.GOOGLE_PRIVATE_KEY?.replace(/\\n/g, "\n");
+  const email = bersihkanNilai(process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL);
+  // Toleran terhadap cara tempel di dashboard hosting: kutip ikut tersimpan,
+  // "\n" tertulis sebagai teks, atau baris baru Windows (\r\n).
+  const key = bersihkanNilai(process.env.GOOGLE_PRIVATE_KEY)
+    ?.replace(/\\r/g, "")
+    .replace(/\\n/g, "\n")
+    .replace(/\r/g, "");
   if (!spreadsheetId || !email || !key) {
     throw new GalatSheets(
       "Google Sheets belum dikonfigurasi. Isi GOOGLE_SHEET_ID, GOOGLE_SERVICE_ACCOUNT_EMAIL, dan GOOGLE_PRIVATE_KEY di .env.local.",
